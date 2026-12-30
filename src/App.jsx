@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar.jsx";
 import Topbar from "./components/Topbar.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
+import { useAuth } from "./AuthContext.jsx";
+import { isPelakuUsaha } from "./roles.js";
 import Login from "./pages/Login.jsx";
 import DaftarPermohonan from "./pages/Permohonan/DaftarPermohonan.jsx";
 import FormPermohonanBaru from "./pages/Permohonan/FormPermohonanBaru.jsx";
@@ -20,6 +22,18 @@ function Page({ crumbs, children }) {
   );
 }
 
+// Halaman awal: pelaku usaha ke daftar permohonannya, petugas ke Verifikasi.
+function Beranda() {
+  const { roleId } = useAuth();
+  return <Navigate to={isPelakuUsaha(roleId) ? "/permohonan" : "/verifikasi"} replace />;
+}
+
+// Menu milik peran lain dialihkan ke halaman awal. Datanya sendiri dibatasi backend.
+function Khusus({ pelaku = false, petugas = false, children }) {
+  const { roleId } = useAuth();
+  return (isPelakuUsaha(roleId) ? pelaku : petugas) ? children : <Beranda />;
+}
+
 // Menu Konsep Surat (/surat) dan Nota Dinas (/nodin) memakai halaman yang sama.
 function ruteSurat(jenis, basis, label) {
   const halaman = [
@@ -29,22 +43,25 @@ function ruteSurat(jenis, basis, label) {
     ["/:id/ubah", `Ubah ${label}`, <FormSurat key={jenis + "-ubah"} jenis={jenis} />],
   ];
   return halaman.map(([path, judul, el]) => (
-    <Route key={basis + path} path={basis + path} element={<Page crumbs={["Nomor Registrasi Ekspor", judul]}>{el}</Page>} />
+    <Route key={basis + path} path={basis + path} element={<Khusus petugas><Page crumbs={["Nomor Registrasi Ekspor", judul]}>{el}</Page></Khusus>} />
   ));
 }
 
 function AppShell() {
+  const { roleId } = useAuth();
   return (
     <div className="app-shell">
       <Sidebar />
       <Routes>
-        <Route path="/" element={<Navigate to="/permohonan" replace />} />
+        <Route path="/" element={<Beranda />} />
         <Route
           path="/permohonan"
           element={
-            <Page crumbs={["Nomor Registrasi Ekspor", "Daftar Permohonan"]}>
-              <DaftarPermohonan />
-            </Page>
+            <Khusus pelaku>
+              <Page crumbs={["Nomor Registrasi Ekspor", "Daftar Permohonan"]}>
+                <DaftarPermohonan />
+              </Page>
+            </Khusus>
           }
         />
         <Route
@@ -76,43 +93,49 @@ function AppShell() {
         <Route
           path="/verifikasi"
           element={
-            <Page crumbs={["Nomor Registrasi Ekspor", "Verifikasi"]}>
-              <DaftarPermohonan
-                title="Verifikasi Permohonan Nomor Registrasi"
-                subtitle="Pemeriksaan dan validasi kelengkapan data serta dokumen persyaratan oleh Verifikator."
-                stageFilter={[2]}
-                showNewButton={false}
-                bannerIcon="🔎"
-              />
-            </Page>
+            <Khusus petugas>
+              <Page crumbs={["Nomor Registrasi Ekspor", "Verifikasi"]}>
+                <DaftarPermohonan
+                  title="Verifikasi Permohonan Nomor Registrasi"
+                  subtitle="Pemeriksaan dan validasi kelengkapan data serta dokumen persyaratan oleh Verifikator."
+                  stageFilter={[2]}
+                  showNewButton={false}
+                  bannerIcon="🔎"
+                />
+              </Page>
+            </Khusus>
           }
         />
         <Route
           path="/rekomendasi"
           element={
-            <Page crumbs={["Nomor Registrasi Ekspor", "Rekomendasi & Persetujuan"]}>
-              <DaftarSurat
-                key="rekomendasi"
-                jenis="SURAT"
-                title="✅ Rekomendasi & Persetujuan"
-                subtitle="Reviu konsep surat oleh Ketua Tim Kerja dan persetujuan oleh Kepala Pusat."
-                status="DIAJUKAN,DIREKOMENDASI"
-              />
-            </Page>
+            <Khusus petugas>
+              <Page crumbs={["Nomor Registrasi Ekspor", "Rekomendasi & Persetujuan"]}>
+                <DaftarSurat
+                  key="rekomendasi"
+                  jenis="SURAT"
+                  title="✅ Rekomendasi & Persetujuan"
+                  subtitle="Reviu konsep surat oleh Ketua Tim Kerja dan persetujuan oleh Kepala Pusat."
+                  status="DIAJUKAN,DIREKOMENDASI"
+                />
+              </Page>
+            </Khusus>
           }
         />
         <Route
           path="/pengiriman"
           element={
-            <Page crumbs={["Nomor Registrasi Ekspor", "Pengiriman & Balasan Negara"]}>
-              <DaftarPermohonan
-                title="Pengiriman Surat & Balasan Negara Tujuan"
-                subtitle="Pantau surat yang dikirim ke otoritas negara tujuan serta balasan nomor registrasi yang diterima."
-                stageFilter={[6, 7, 8]}
-                showNewButton={false}
-                bannerIcon="✉️"
-              />
-            </Page>
+            <Khusus petugas>
+              <Page crumbs={["Nomor Registrasi Ekspor", "Pengiriman & Balasan Negara"]}>
+                <DaftarPermohonan
+                  title="Pengiriman Surat & Balasan Negara Tujuan"
+                  subtitle="Pantau surat yang dikirim ke otoritas negara tujuan serta balasan nomor registrasi yang diterima."
+                  stageFilter={[6, 7, 8]}
+                  showNewButton={false}
+                  bannerIcon="✉️"
+                />
+              </Page>
+            </Khusus>
           }
         />
         <Route
@@ -122,14 +145,31 @@ function AppShell() {
               <DaftarPermohonan
                 title="Sertifikat Pengesahan Nomor Registrasi UPI"
                 subtitle="Daftar permohonan yang telah selesai dan memiliki Sertifikat Pengesahan Nomor Registrasi UPI."
-                stageFilter={[10, 11]}
+                stageFilter={isPelakuUsaha(roleId) ? [11] : [10, 11]} // tahap 10 = menunggu penerbitan
                 showNewButton={false}
                 bannerIcon="📜"
               />
             </Page>
           }
         />
-        <Route path="*" element={<Navigate to="/permohonan" replace />} />
+        <Route
+          path="/ditolak"
+          element={
+            <Khusus pelaku>
+              <Page crumbs={["Nomor Registrasi Ekspor", "Permohonan Ditolak"]}>
+                <DaftarPermohonan
+                  key="ditolak"
+                  title="Permohonan Ditolak"
+                  subtitle="Permohonan yang dikembalikan verifikator untuk diperbaiki, atau ditolak oleh negara tujuan."
+                  statusFilter="Dikembalikan,Ditolak Negara"
+                  showNewButton={false}
+                  bannerIcon="↩"
+                />
+              </Page>
+            </Khusus>
+          }
+        />
+        <Route path="*" element={<Beranda />} />
       </Routes>
     </div>
   );

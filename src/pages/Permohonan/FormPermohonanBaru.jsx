@@ -3,9 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../services/api.js";
 import { getNegara, getPropinsi, getKota, getUpt } from "../../services/master.js";
 import { useAuth } from "../../AuthContext.jsx";
-import { roleLabel, hasRoleAccess } from "../../roles.js";
+import { PELAKU_ROLES, roleLabel, hasRoleAccess } from "../../roles.js";
 
-const UPI_ROLES = [4, 5]; // Admin Perusahaan, Operator Perusahaan
 const MAX_FILE = 2 * 1024 * 1024;
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.xls,.xlsx,.doc,.docx";
 
@@ -55,7 +54,7 @@ export default function FormPermohonanBaru() {
   const { id } = useParams(); // terisi = memperbaiki permohonan draft/dikembalikan
   const navigate = useNavigate();
   const { roleId, user } = useAuth();
-  const allowed = hasRoleAccess(roleId, UPI_ROLES);
+  const allowed = hasRoleAccess(roleId, PELAKU_ROLES);
 
   const [meta, setMeta] = useState(null);
   const [negara, setNegara] = useState({ data: [], loading: true, err: "" });

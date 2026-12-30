@@ -47,7 +47,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
 
-  const redirectTo = location.state?.from?.pathname || "/permohonan";
+  const redirectTo = location.state?.from?.pathname || "/";
 
   function refreshCaptcha() {
     setCaptcha(randomCaptcha());
@@ -74,7 +74,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const res = await userService.login(form.username, form.password);
-      loginSuccess(res.data);
+      loginSuccess(res.data, form.username);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || "Username, password, atau captcha salah.";

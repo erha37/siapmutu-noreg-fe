@@ -8,7 +8,7 @@ async function handle(res) {
   return res.json();
 }
 
-// Identitas pengguna untuk riwayat proses di backend.
+// Identitas pengguna: dipakai backend untuk membatasi data dan mencatat riwayat.
 function headers(json = true) {
   let user = null;
   try {
@@ -18,21 +18,33 @@ function headers(json = true) {
   }
   const h = json ? { "Content-Type": "application/json" } : {};
   if (user?.userId) h["X-User-Id"] = String(user.userId);
+  if (user?.roleId) h["X-User-Role"] = String(user.roleId);
+  if (user?.kodeTrader) h["X-User-Trader"] = String(user.kodeTrader);
+  if (user?.npwp) h["X-User-Npwp"] = String(user.npwp);
   const nama = user?.nama || user?.username;
   if (nama) h["X-User-Name"] = encodeURIComponent(nama);
   return h;
+}
+
+const ambil = (path) => fetch(`${BASE}${path}`, { headers: headers(false) }).then(handle);
+
+// PDF dan berkas unggahan: diambil dengan identitas, jadi tidak bisa lewat tautan langsung.
+export async function ambilBerkas(url) {
+  const res = await fetch(url, { headers: headers(false) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Berkas gagal dimuat (${res.status})`);
+  return res.blob();
 }
 
 const kirim = (method, path, data) =>
   fetch(`${BASE}${path}`, { method, headers: headers(), body: data === undefined ? undefined : JSON.stringify(data) }).then(handle);
 
 export const api = {
-  getMeta: () => fetch(`${BASE}/meta`).then(handle),
+  getMeta: () => ambil("/meta"),
   listPermohonan: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
-    return fetch(`${BASE}/permohonan${qs ? "?" + qs : ""}`).then(handle);
+    return ambil(`/permohonan${qs ? "?" + qs : ""}`);
   },
-  getPermohonan: (id) => fetch(`${BASE}/permohonan/${id}`).then(handle),
+  getPermohonan: (id) => ambil(`/permohonan/${id}`),
   createPermohonan: (data) => kirim("POST", "/permohonan", data),
   updatePermohonan: (id, data) => kirim("PUT", `/permohonan/${id}`, data),
   transisi: (id, payload) => kirim("POST", `/permohonan/${id}/transisi`, payload),
@@ -42,11 +54,11 @@ export const api = {
   },
 
   // Surat permohonan (jenis SURAT) & nota dinas (jenis NODIN)
-  kandidatNegara: (jenis) => fetch(`${BASE}/surat/kandidat?jenis=${jenis}`).then(handle),
-  kandidatPermohonan: (jenis, negara) => fetch(`${BASE}/surat/kandidat?jenis=${jenis}&negara=${encodeURIComponent(negara)}`).then(handle),
-  templateSurat: (jenis, negara) => fetch(`${BASE}/surat/template?jenis=${jenis}&negara=${encodeURIComponent(negara)}`).then(handle),
-  listSurat: (params) => fetch(`${BASE}/surat?${new URLSearchParams(params)}`).then(handle),
-  getSurat: (id) => fetch(`${BASE}/surat/${id}`).then(handle),
+  kandidatNegara: (jenis) => ambil(`/surat/kandidat?jenis=${jenis}`),
+  kandidatPermohonan: (jenis, negara) => ambil(`/surat/kandidat?jenis=${jenis}&negara=${encodeURIComponent(negara)}`),
+  templateSurat: (jenis, negara) => ambil(`/surat/template?jenis=${jenis}&negara=${encodeURIComponent(negara)}`),
+  listSurat: (params) => ambil(`/surat?${new URLSearchParams(params)}`),
+  getSurat: (id) => ambil(`/surat/${id}`),
   createSurat: (data) => kirim("POST", "/surat", data),
   updateSurat: (id, data) => kirim("PUT", `/surat/${id}`, data),
   hapusSurat: (id) => kirim("DELETE", `/surat/${id}`),

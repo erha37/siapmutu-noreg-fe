@@ -37,6 +37,10 @@ export const STAGE_ROLES = {
 // Pembatalan permohonan: pemilik permohonan (UPI) atau Verifikator Pusat.
 export const BATAL_ROLES = [4, 5, 6];
 
+// Pelaku usaha: Admin/Operator Perusahaan. Backend membatasi datanya per kodeTrader.
+export const PELAKU_ROLES = [4, 5];
+export const isPelakuUsaha = (roleId) => PELAKU_ROLES.includes(Number(roleId));
+
 // Administrator (role 1) selalu memiliki akses penuh ke seluruh tahap/fitur,
 // di luar pemetaan STAGE_ROLES di atas.
 export const ADMIN_ROLE_ID = 1;

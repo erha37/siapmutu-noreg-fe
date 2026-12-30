@@ -3,25 +3,25 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../../services/api.js";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import { useAuth } from "../../AuthContext.jsx";
-import { hasRoleAccess } from "../../roles.js";
+import { PELAKU_ROLES, hasRoleAccess } from "../../roles.js";
 
-const UPI_ROLES = [4, 5]; // Admin Perusahaan, Operator Perusahaan
 const SIZE = 20;
 
 export default function DaftarPermohonan({
   title = "Daftar Permohonan Nomor Registrasi Ekspor",
   subtitle = "Kelola seluruh permohonan Nomor Registrasi Unit Pengolahan Ikan (UPI) untuk ekspor.",
   stageFilter = null, // array of stage ids to show, or null for all
+  statusFilter = "", // label status dipisah koma, mis. "Dikembalikan,Ditolak Negara"
   showNewButton = true,
   bannerIcon = "📦",
 }) {
   const { roleId } = useAuth();
-  const canCreate = showNewButton && hasRoleAccess(roleId, UPI_ROLES);
+  const canCreate = showNewButton && hasRoleAccess(roleId, PELAKU_ROLES);
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState(statusFilter || "all");
   const [page, setPage] = useState(1);
   const [versi, setVersi] = useState(0);
   const navigate = useNavigate();
@@ -73,7 +73,7 @@ export default function DaftarPermohonan({
             <span>🔍</span>
             <input placeholder="Cari ID Permohonan, Nama UPI, atau No. Registrasi..." value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          {!stageFilter && (
+          {!stageFilter && !statusFilter && (
             <select className="select-filter" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="all">Semua Status</option>
               {["Draft", "Menunggu Verifikasi", "Proses", "Dikembalikan", "Selesai", "Dibatalkan", "Ditolak Negara", "Listing", "Suspend"].map((s) => (

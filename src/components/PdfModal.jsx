@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { ambilBerkas } from "../services/api.js";
 
-// Modal pratinjau PDF. `url` = endpoint backend yang mengembalikan PDF.
+// Modal pratinjau PDF atau gambar. `url` = endpoint backend yang mengembalikan berkasnya.
 export default function PdfModal({ url, judul, namaFile = "dokumen.pdf", onClose }) {
   const [blobUrl, setBlobUrl] = useState("");
   const [err, setErr] = useState("");
@@ -8,11 +9,7 @@ export default function PdfModal({ url, judul, namaFile = "dokumen.pdf", onClose
   useEffect(() => {
     let aktif = true;
     let objek = "";
-    fetch(url)
-      .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `PDF gagal dimuat (${res.status})`);
-        return res.blob();
-      })
+    ambilBerkas(url)
       .then((blob) => {
         if (!aktif) return;
         objek = URL.createObjectURL(blob);
@@ -48,7 +45,7 @@ export default function PdfModal({ url, judul, namaFile = "dokumen.pdf", onClose
           </div>
         </div>
         <div className="modal-body">
-          {err ? <div className="empty-state">⚠ {err}</div> : blobUrl ? <iframe title={judul} src={blobUrl} /> : <div className="empty-state">Menyiapkan PDF...</div>}
+          {err ? <div className="empty-state">⚠ {err}</div> : blobUrl ? <iframe title={judul} src={blobUrl} /> : <div className="empty-state">Menyiapkan berkas...</div>}
         </div>
       </div>
     </div>

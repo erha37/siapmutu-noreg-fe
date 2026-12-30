@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { api } from "../../services/api.js";
+import { ambilBerkas, api } from "../../services/api.js";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import Stepper from "../../components/Stepper.jsx";
 import PdfModal from "../../components/PdfModal.jsx";
 import { useAuth } from "../../AuthContext.jsx";
-import { BATAL_ROLES, allowedRolesForStage, stageRoleLabel, roleLabel, hasRoleAccess } from "../../roles.js";
+import { BATAL_ROLES, isPelakuUsaha, allowedRolesForStage, stageRoleLabel, roleLabel, hasRoleAccess } from "../../roles.js";
 
 const sertAwal = { noSertifikat: "", masaBerlakuSertifikat: "", ttdNama: "", ttdJabatan: "", ttdJabatanEn: "", ttdTempat: "" };
 
@@ -55,6 +55,8 @@ export default function DetailPermohonan() {
 
   // Aturan yang sama diperiksa ulang oleh backend.
   const berhenti = item.stage === 0;
+  // Pelaku usaha hanya memantau selama permohonan ditangani petugas.
+  const pantau = isPelakuUsaha(roleId) && item.stage >= 2 && item.stage <= 10;
   const bisaBatal = item.stage >= 1 && item.stage <= 9 && !item.nodin && (!item.surat || item.stage >= 7) && hasRoleAccess(roleId, BATAL_ROLES);
 
   async function doTransisi(action, extra = {}, isiCatatan = catatan) {
@@ -72,10 +74,19 @@ export default function DetailPermohonan() {
     }
   }
 
-  function bukaDokumen(d) {
+  async function bukaDokumen(d) {
     const url = `/api/dokumen/${d.namaFile}`;
-    if (d.namaFile?.endsWith(".pdf")) setPdf({ url, judul: d.jenis, namaFile: `${d.jenis}.pdf` });
-    else window.open(url, "_blank", "noopener");
+    const ext = d.namaFile.split(".").pop().toLowerCase();
+    const namaFile = `${d.jenis}.${ext}`;
+    if (["pdf", "jpg", "jpeg", "png"].includes(ext)) return setPdf({ url, judul: d.jenis, namaFile });
+    // Word/Excel tidak dapat ditampilkan browser: langsung diunduh.
+    try {
+      const href = URL.createObjectURL(await ambilBerkas(url));
+      Object.assign(document.createElement("a"), { href, download: namaFile }).click();
+      setTimeout(() => URL.revokeObjectURL(href), 10000);
+    } catch (e) {
+      setErr(e.message);
+    }
   }
 
   const isiSert = (k) => ({ value: sert[k], onChange: (e) => setSert({ ...sert, [k]: e.target.value }) });
@@ -214,7 +225,8 @@ export default function DetailPermohonan() {
             )}
           </div>
 
-          {!boleh && item.stage !== 11 && !berhenti && (
+          {pantau && <div className="info-banner">ℹ Permohonan sedang diproses petugas. Perkembangannya dapat dilihat pada Riwayat Proses.</div>}
+          {!boleh && !pantau && item.stage !== 11 && !berhenti && (
             <div className="info-banner alert-error">
               ⚠ Akun Anda ({roleLabel(roleId)}) tidak memiliki akses untuk tahap ini. Hanya <strong>{expectedRole}</strong> yang dapat melakukan aksi berikut.
             </div>
@@ -230,71 +242,76 @@ export default function DetailPermohonan() {
             </>
           )}
 
-          {(item.stage === 2 || (item.stage === 3 && !item.surat)) && (
-            <div className="field">
-              <label>Catatan (wajib bila tidak sesuai)</label>
-              <textarea value={catatan} maxLength={500} onChange={(e) => setCatatan(e.target.value)} placeholder="Catatan verifikasi..." />
-            </div>
-          )}
-
-          {item.stage === 2 && (
-            <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-              <button className="btn btn-success" style={{ flex: 1 }} disabled={busy || !boleh} onClick={() => doTransisi("sesuai")}>
-                ✔ Sesuai
-              </button>
-              {tombolKembalikan("tidak_sesuai")}
-            </div>
-          )}
-
-          {item.stage === 3 && !item.surat && (
+          {!pantau && (
             <>
-              <button className="btn btn-primary" style={{ width: "100%", margin: "8px 0" }} disabled={!boleh} onClick={() => navigate(`/surat/baru?negara=${item.kodeNegara}`)}>
-                ✍️ Buat Konsep Surat {item.negaraTujuan}
-              </button>
-              <div style={{ display: "flex" }}>{tombolKembalikan("kembalikan")}</div>
-            </>
-          )}
-
-          {item.surat && item.stage >= 3 && item.stage <= 8 && (
-            <>
-              <div className="info-banner">ℹ Tahap ini diproses bersama permohonan lain dalam satu surat.</div>
-              <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => navigate(`/surat/${item.surat.id}`)}>
-                Buka Surat {item.surat.nomor || "(konsep)"}
-              </button>
-            </>
-          )}
-
-          {item.stage === 9 && (
-            <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => navigate(item.nodin ? `/nodin/${item.nodin.id}` : `/nodin/baru?negara=${item.kodeNegara}`)}>
-              🗒️ {item.nodin ? "Buka Nota Dinas" : "Buat Nota Dinas"}
-            </button>
-          )}
-
-          {item.stage === 10 && (
-            <>
-              <div className="field">
-                <label>No. Sertifikat *</label>
-                <input {...isiSert("noSertifikat")} maxLength={100} placeholder="contoh: 1140/MM/NOREG/VR/XI/2026" />
-              </div>
-              <div className="field">
-                <label>Masa Berlaku Sertifikat</label>
-                <input type="date" {...isiSert("masaBerlakuSertifikat")} />
-              </div>
-              <div className="field">
-                <label>Nama Pejabat Penandatangan</label>
-                <input {...isiSert("ttdNama")} />
-              </div>
-              <div className="field">
-                <label>Jabatan (ID / EN) / Tempat</label>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <input {...isiSert("ttdJabatan")} placeholder="Kepala BPPMHKP" />
-                  <input {...isiSert("ttdJabatanEn")} placeholder="Head of BPPMHKP" />
-                  <input {...isiSert("ttdTempat")} placeholder="Jakarta" />
+              {(item.stage === 2 || (item.stage === 3 && !item.surat)) && (
+                <div className="field">
+                  <label>Catatan (wajib bila tidak sesuai)</label>
+                  <textarea value={catatan} maxLength={500} onChange={(e) => setCatatan(e.target.value)} placeholder="Catatan verifikasi..." />
                 </div>
-              </div>
-              <button className="btn btn-primary" style={{ width: "100%", marginTop: 8 }} disabled={busy || !boleh || !sert.noSertifikat.trim()} onClick={() => doTransisi("lanjut", sert)}>
-                Terbitkan Sertifikat Pengesahan
-              </button>
+              )}
+
+              {item.stage === 2 && (
+                <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+                  <button className="btn btn-success" style={{ flex: 1 }} disabled={busy || !boleh} onClick={() => doTransisi("sesuai")}>
+                    ✔ Sesuai
+                  </button>
+                  {tombolKembalikan("tidak_sesuai")}
+                </div>
+              )}
+
+              {item.stage === 3 && !item.surat && (
+                <>
+                  <button className="btn btn-primary" style={{ width: "100%", margin: "8px 0" }} disabled={!boleh} onClick={() => navigate(`/surat/baru?negara=${item.kodeNegara}`)}>
+                    ✍️ Buat Konsep Surat {item.negaraTujuan}
+                  </button>
+                  <div style={{ display: "flex" }}>{tombolKembalikan("kembalikan")}</div>
+                </>
+              )}
+
+              {item.surat && item.stage >= 3 && item.stage <= 8 && (
+                <>
+                  <div className="info-banner">ℹ Tahap ini diproses bersama permohonan lain dalam satu surat.</div>
+                  <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => navigate(`/surat/${item.surat.id}`)}>
+                    Buka Surat {item.surat.nomor || "(konsep)"}
+                  </button>
+                </>
+              )}
+
+              {item.stage === 9 && (
+                <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => navigate(item.nodin ? `/nodin/${item.nodin.id}` : `/nodin/baru?negara=${item.kodeNegara}`)}>
+                  🗒️ {item.nodin ? "Buka Nota Dinas" : "Buat Nota Dinas"}
+                </button>
+              )}
+
+              {item.stage === 10 && (
+                <>
+                  <div className="field">
+                    <label>No. Sertifikat *</label>
+                    <input {...isiSert("noSertifikat")} maxLength={100} placeholder="contoh: 1140/MM/NOREG/VR/XI/2026" />
+                  </div>
+                  <div className="field">
+                    <label>Masa Berlaku Sertifikat</label>
+                    <input type="date" {...isiSert("masaBerlakuSertifikat")} />
+                  </div>
+                  <div className="field">
+                    <label>Nama Pejabat Penandatangan</label>
+                    <input {...isiSert("ttdNama")} />
+                  </div>
+                  <div className="field">
+                    <label>Jabatan (ID / EN) / Tempat</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input {...isiSert("ttdJabatan")} placeholder="Kepala BPPMHKP" />
+                      <input {...isiSert("ttdJabatanEn")} placeholder="Head of BPPMHKP" />
+                      <input {...isiSert("ttdTempat")} placeholder="Jakarta" />
+                    </div>
+                  </div>
+                  <button className="btn btn-primary" style={{ width: "100%", marginTop: 8 }} disabled={busy || !boleh || !sert.noSertifikat.trim()} onClick={() => doTransisi("lanjut", sert)}>
+                    Terbitkan Sertifikat Pengesahan
+                  </button>
+                </>
+              )}
+
             </>
           )}
 

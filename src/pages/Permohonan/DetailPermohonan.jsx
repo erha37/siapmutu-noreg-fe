@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ambilBerkas, api } from "../../services/api.js";
+import { ambilBerkas, api, namaDokumen, urlDokumen } from "../../services/api.js";
 import StatusBadge from "../../components/StatusBadge.jsx";
 import Stepper from "../../components/Stepper.jsx";
 import PdfModal from "../../components/PdfModal.jsx";
@@ -75,7 +75,7 @@ export default function DetailPermohonan() {
   }
 
   async function bukaDokumen(d) {
-    const url = `/api/dokumen/${d.namaFile}`;
+    const url = urlDokumen(d.namaFile);
     const ext = d.namaFile.split(".").pop().toLowerCase();
     const namaFile = `${d.jenis}.${ext}`;
     if (["pdf", "jpg", "jpeg", "png"].includes(ext)) return setPdf({ url, judul: d.jenis, namaFile });
@@ -159,7 +159,7 @@ export default function DetailPermohonan() {
                   <div>
                     <div className="doc-name">{d.jenis}</div>
                     <div className="doc-file">
-                      📎 {d.namaFile || "-"}
+                      📎 {d.namaFile ? namaDokumen(d.namaFile) : "-"}
                       {d.nomor ? ` · No. ${d.nomor} · Grade ${d.grade || "-"} · ${d.jenisProdukHaccp || "-"} · Berlaku s.d. ${d.masaBerlaku || "-"}` : ""}
                     </div>
                   </div>

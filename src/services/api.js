@@ -1,4 +1,7 @@
+import axios from "axios";
+
 const BASE = "/api";
+const urlFile = import.meta.env.VITE_PUBLIC_API_URL_FILE;
 
 async function handle(res) {
   if (!res.ok) {
@@ -28,9 +31,23 @@ function headers(json = true) {
 
 const ambil = (path) => fetch(`${BASE}${path}`, { headers: headers(false) }).then(handle);
 
-// PDF dan berkas unggahan: diambil dengan identitas, jadi tidak bisa lewat tautan langsung.
+// File upload terpisah (ke file server), bukan ke backend.
+function putDokumen(fileID, file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return axios.post(urlFile + "/upload?nomorAju=" + fileID, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+// Alamat dokumen: URL file server apa adanya; berkas lama lewat backend.
+export const urlDokumen = (path) => (path.startsWith(urlFile + "/") ? path : `${BASE}/dokumen/${path}`);
+// URLSearchParams dipakai karena decodeURIComponent melempar galat pada "%" yang rusak.
+export const namaDokumen = (path) => new URLSearchParams("n=" + path.split("/").pop()).get("n");
+
+// Identitas hanya dikirim ke backend sendiri, tidak ke file server.
 export async function ambilBerkas(url) {
-  const res = await fetch(url, { headers: headers(false) });
+  const res = await fetch(url, url.startsWith(BASE) ? { headers: headers(false) } : undefined);
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Berkas gagal dimuat (${res.status})`);
   return res.blob();
 }
@@ -48,9 +65,15 @@ export const api = {
   createPermohonan: (data) => kirim("POST", "/permohonan", data),
   updatePermohonan: (id, data) => kirim("PUT", `/permohonan/${id}`, data),
   transisi: (id, payload) => kirim("POST", `/permohonan/${id}/transisi`, payload),
-  uploadDokumen: (file) => {
-    const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
-    return fetch(`${BASE}/dokumen?ext=${encodeURIComponent(ext)}`, { method: "POST", headers: headers(false), body: file }).then(handle);
+  // fileId baru per unggahan supaya dua berkas bernama sama tidak saling menimpa.
+  uploadDokumen: async (file) => {
+    const fileId = crypto.randomUUID();
+    try {
+      await putDokumen(fileId, file);
+    } catch (e) {
+      throw new Error(`Berkas "${file.name}" gagal diunggah ke file server${e.response ? ` (${e.response.status})` : ""}.`);
+    }
+    return `${urlFile}/view/${fileId}/${encodeURIComponent(file.name)}`;
   },
 
   // Surat permohonan (jenis SURAT) & nota dinas (jenis NODIN)

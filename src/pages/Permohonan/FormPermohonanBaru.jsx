@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { api } from "../../services/api.js";
+import { api, namaDokumen } from "../../services/api.js";
 import { getNegara, getPropinsi, getKota, getUpt } from "../../services/master.js";
 import { useAuth } from "../../AuthContext.jsx";
 import { PELAKU_ROLES, roleLabel, hasRoleAccess } from "../../roles.js";
@@ -139,13 +139,14 @@ export default function FormPermohonanBaru() {
   async function unggah(kode, key, file) {
     if (!file) return;
     if (file.size > MAX_FILE) return setError(`Berkas "${file.name}" melebihi 2 MB.`);
+    if (!ACCEPT.split(",").some((x) => file.name.toLowerCase().endsWith(x))) return setError(`Jenis berkas harus salah satu dari: ${ACCEPT}.`);
     setError("");
     const k = key ?? barisDok(kode).key;
     if (!key) setDocs((ds) => [...ds, { ...barisDok(kode), key: k }]);
     ubahDok(k, { uploading: true });
     try {
-      const { file: path } = await api.uploadDokumen(file);
-      ubahDok(k, { namaFile: path, namaAsli: file.name, uploading: false });
+      const path = await api.uploadDokumen(file);
+      ubahDok(k, { namaFile: path, uploading: false });
     } catch (e) {
       ubahDok(k, { uploading: false });
       setError(e.message);
@@ -203,7 +204,7 @@ export default function FormPermohonanBaru() {
 
   const pilihBerkas = (kode, d) => (
     <div className="field">
-      <label>Berkas * {d?.namaFile && <span className="doc-file">✅ {d.namaAsli || d.namaFile}</span>}</label>
+      <label>Berkas * {d?.namaFile && <span className="doc-file">✅ {namaDokumen(d.namaFile)}</span>}</label>
       <input type="file" accept={ACCEPT} disabled={d?.uploading} onChange={(e) => unggah(kode, d?.key, e.target.files[0])} />
       {d?.uploading && <div className="doc-file">Mengunggah...</div>}
     </div>

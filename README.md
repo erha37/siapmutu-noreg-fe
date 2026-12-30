@@ -51,7 +51,7 @@ npm install
 npm run dev
 ```
 
-Buka `http://localhost:5173` — akan diarahkan ke `/login` bila belum ada
+Buka `http://localhost:3000` — akan diarahkan ke `/login` bila belum ada
 token tersimpan. Setelah login berhasil (atau sembarang kredensial yang lolos
 captcha + API merespons sukses), akan diarahkan ke `/permohonan`.
 

@@ -1,11 +1,13 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar.jsx";
 import Topbar from "./components/Topbar.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import { isPelakuUsaha } from "./roles.js";
+import { api } from "./services/api.js";
 import Login from "./pages/Login.jsx";
+import CocokkanTrader from "./pages/CocokkanTrader.jsx";
 import DaftarPermohonan from "./pages/Permohonan/DaftarPermohonan.jsx";
 import FormPermohonanBaru from "./pages/Permohonan/FormPermohonanBaru.jsx";
 import DetailPermohonan from "./pages/Permohonan/DetailPermohonan.jsx";
@@ -49,6 +51,25 @@ function ruteSurat(jenis, basis, label) {
 
 function AppShell() {
   const { roleId } = useAuth();
+  const pelaku = isPelakuUsaha(roleId);
+  const [trader, setTrader] = useState(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    if (pelaku) api.getTrader().then(setTrader).catch((e) => setErr(e.message));
+  }, [pelaku]);
+
+  // Pelaku usaha baru bisa memakai menu setelah akunnya dicocokkan dengan perusahaan.
+  if (pelaku && !trader?.cocok) {
+    return (
+      <div className="app-shell">
+        <Sidebar />
+        <Page crumbs={["Nomor Registrasi Ekspor", "Cocokkan Perusahaan"]}>
+          {trader ? <CocokkanTrader onSelesai={setTrader} /> : <div className="card card-pad">{err ? `⚠ ${err}` : "Memuat..."}</div>}
+        </Page>
+      </div>
+    );
+  }
   return (
     <div className="app-shell">
       <Sidebar />

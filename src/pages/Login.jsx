@@ -44,7 +44,7 @@ export default function Login() {
   const [form, setForm] = useState({ username: "", password: "", captchaInput: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(location.search === "?sesi=habis" ? "Sesi login berakhir atau tidak valid. Silakan login kembali." : "");
   const [info, setInfo] = useState("");
 
   const redirectTo = location.state?.from?.pathname || "/";
@@ -74,7 +74,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const res = await userService.login(form.username, form.password);
-      loginSuccess(res.data, form.username);
+      loginSuccess(res.data);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || "Username, password, atau captcha salah.";

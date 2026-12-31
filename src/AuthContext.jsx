@@ -34,8 +34,7 @@ export function AuthProvider({ children }) {
 
   // Dipanggil setelah UserService().login(...) berhasil, dengan `data` =
   // response.data dari API (/auth/login), persis seperti contoh di atas.
-  // `username` = isian formulir login; pelaku usaha dapat login memakai NPWP.
-  function loginSuccess(data, username = "") {
+  function loginSuccess(data) {
     const tokenValue = data?.token || "";
     const refreshToken = data?.refreshToken || "";
     const roleId = extractRoleId(data);
@@ -46,7 +45,6 @@ export function AuthProvider({ children }) {
       role: data?.role,
       roleId,
       kodeTrader: data?.kodeTrader,
-      npwp: data?.npwp || (/^[\d.\s-]+$/.test(username) && /^\d{15,16}$/.test(username.replace(/\D/g, "")) ? username.replace(/\D/g, "") : null),
       kdUnit: data?.kdUnit,
       statusUser: data?.statusUser,
       expirationTime: data?.expirationTime,

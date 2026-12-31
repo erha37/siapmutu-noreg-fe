@@ -53,7 +53,7 @@ const barisDok = (kode, isi = {}) => ({ key: ++urutKey, kode, namaFile: "", nomo
 export default function FormPermohonanBaru() {
   const { id } = useParams(); // terisi = memperbaiki permohonan draft/dikembalikan
   const navigate = useNavigate();
-  const { roleId, user } = useAuth();
+  const { roleId } = useAuth();
   const allowed = hasRoleAccess(roleId, PELAKU_ROLES);
 
   const [meta, setMeta] = useState(null);
@@ -179,7 +179,6 @@ export default function FormPermohonanBaru() {
       const payload = {
         ...form,
         negaraTujuan: namaNegara,
-        kodeTrader: user?.kodeTrader || null,
         dokumen: docs
           .filter((d) => jenisDok.some((j) => j.kode === d.kode) && d.namaFile)
           .map(({ id: docId, kode, namaFile, nomor, tanggalTerbit, masaBerlaku, grade, jenisProdukHaccp }) => ({

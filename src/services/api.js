@@ -3,7 +3,14 @@ import axios from "axios";
 const BASE = "/api";
 const urlFile = import.meta.env.VITE_PUBLIC_API_URL_FILE;
 
+// Token kedaluwarsa atau ditolak: hapus sesi, lalu minta login ulang.
+function sesiHabis() {
+  for (const k of ["loginData", "token", "refreshToken", "user"]) localStorage.removeItem(k);
+  window.location.replace("/login?sesi=habis");
+}
+
 async function handle(res) {
+  if (res.status === 401) sesiHabis();
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Request gagal (${res.status})`);
@@ -11,7 +18,7 @@ async function handle(res) {
   return res.json();
 }
 
-// Identitas pengguna: dipakai backend untuk membatasi data dan mencatat riwayat.
+// Token diperiksa backend; header X-User-* hanya cadangan untuk data yang tidak ada di token.
 function headers(json = true) {
   let user = null;
   try {
@@ -20,10 +27,10 @@ function headers(json = true) {
     // data login rusak: kirim tanpa identitas
   }
   const h = json ? { "Content-Type": "application/json" } : {};
+  h.Authorization = `Bearer ${localStorage.getItem("token") || ""}`;
   if (user?.userId) h["X-User-Id"] = String(user.userId);
   if (user?.roleId) h["X-User-Role"] = String(user.roleId);
   if (user?.kodeTrader) h["X-User-Trader"] = String(user.kodeTrader);
-  if (user?.npwp) h["X-User-Npwp"] = String(user.npwp);
   const nama = user?.nama || user?.username;
   if (nama) h["X-User-Name"] = encodeURIComponent(nama);
   return h;
@@ -47,7 +54,9 @@ export const namaDokumen = (path) => new URLSearchParams("n=" + path.split("/").
 
 // Identitas hanya dikirim ke backend sendiri, tidak ke file server.
 export async function ambilBerkas(url) {
-  const res = await fetch(url, url.startsWith(BASE) ? { headers: headers(false) } : undefined);
+  const lokal = url.startsWith(BASE);
+  const res = await fetch(url, lokal ? { headers: headers(false) } : undefined);
+  if (lokal && res.status === 401) sesiHabis();
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Berkas gagal dimuat (${res.status})`);
   return res.blob();
 }
@@ -57,6 +66,9 @@ const kirim = (method, path, data) =>
 
 export const api = {
   getMeta: () => ambil("/meta"),
+  getTrader: () => ambil("/trader"),
+  cariTrader: (npwp) => kirim("POST", "/trader/cari", { npwp }),
+  cocokkanTrader: (npwp) => kirim("POST", "/trader", { npwp }),
   listPermohonan: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
     return ambil(`/permohonan${qs ? "?" + qs : ""}`);

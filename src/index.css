@@ -1224,3 +1224,79 @@ table.data-table {
   border-radius: 6px;
   font-size: 13px;
 }
+
+/* ---------- Dashboard ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-600);
+}
+
+.stat-value {
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.kunci {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.kluster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.kluster-judul {
+  font-size: 15px;
+  margin: 0 0 14px;
+}
+
+.data-table.kluster th,
+.data-table.kluster td {
+  padding: 9px 8px;
+  vertical-align: middle;
+}
+
+.data-table.kluster .angka {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.kluster .kunci {
+  margin-right: 5px;
+}
+
+.kluster-batang {
+  width: 34%;
+  min-width: 90px;
+}
+
+.batang {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+
+.batang span {
+  min-width: 2px;
+}
+
+.batang span:last-child {
+  border-radius: 0 4px 4px 0;
+}

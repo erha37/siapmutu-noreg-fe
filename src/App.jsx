@@ -8,6 +8,7 @@ import { isPelakuUsaha } from "./roles.js";
 import { api } from "./services/api.js";
 import Login from "./pages/Login.jsx";
 import CocokkanTrader from "./pages/CocokkanTrader.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
 import DaftarPermohonan from "./pages/Permohonan/DaftarPermohonan.jsx";
 import FormPermohonanBaru from "./pages/Permohonan/FormPermohonanBaru.jsx";
 import DetailPermohonan from "./pages/Permohonan/DetailPermohonan.jsx";
@@ -75,6 +76,14 @@ function AppShell() {
       <Sidebar />
       <Routes>
         <Route path="/" element={<Beranda />} />
+        <Route
+          path="/dashboard"
+          element={
+            <Page crumbs={["Dashboard"]}>
+              <Dashboard />
+            </Page>
+          }
+        />
         <Route
           path="/permohonan"
           element={

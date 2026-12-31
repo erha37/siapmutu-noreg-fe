@@ -37,6 +37,10 @@ export default function Sidebar() {
         </div>
       </div>
 
+      <NavLink to="/dashboard" className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}>
+        <span className="icon">📊</span> Dashboard
+      </NavLink>
+
       <div className="sidebar-section-label">MODUL LAYANAN</div>
       <div className="nav-group">
         <NavLink to={menu[0].to} className={({ isActive }) => "nav-item" + (isActive ? " active" : "")}>

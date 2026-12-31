@@ -67,6 +67,7 @@ const kirim = (method, path, data) =>
 export const api = {
   getMeta: () => ambil("/meta"),
   getTrader: () => ambil("/trader"),
+  getDashboard: (params) => ambil(`/dashboard?${new URLSearchParams(params)}`),
   cariTrader: (npwp) => kirim("POST", "/trader/cari", { npwp }),
   cocokkanTrader: (npwp) => kirim("POST", "/trader", { npwp }),
   listPermohonan: (params = {}) => {
